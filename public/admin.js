@@ -46,11 +46,94 @@
     if(img){ img.onerror=()=>{el.textContent="Image preview unavailable";}; el.append(img); }
     else { const p=document.createElement("span"); p.className="sub"; p.textContent="No image selected."; el.append(p); }
   }
+  async function prepareImage(file) {
+    if (!file || !file.size) throw new Error("Choose an image first.");
+    if (!file.type.startsWith("image/")) throw new Error("That file is not recognised as an image.");
+
+    // Keep animated GIFs intact. Optimise large still photographs in the browser
+    // before sending them to R2, which makes uploads much more reliable.
+    if (file.type === "image/gif") {
+      if (file.size > 20 * 1024 * 1024) throw new Error("GIFs must be 20 MB or smaller.");
+      return file;
+    }
+
+    try {
+      if (typeof createImageBitmap === "function") {
+        const bitmap = await createImageBitmap(file);
+        const maxDimension = 2400;
+        const scale = Math.min(1, maxDimension / Math.max(bitmap.width, bitmap.height));
+        const width = Math.max(1, Math.round(bitmap.width * scale));
+        const height = Math.max(1, Math.round(bitmap.height * scale));
+
+        if (file.size <= 4 * 1024 * 1024 && scale === 1) {
+          bitmap.close?.();
+          return file;
+        }
+
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("Your browser could not prepare this image.");
+        context.drawImage(bitmap, 0, 0, width, height);
+        bitmap.close?.();
+
+        const blob = await new Promise((resolve, reject) => {
+          canvas.toBlob(result => result ? resolve(result) : reject(new Error("Image conversion failed.")), "image/webp", 0.86);
+        });
+        if (blob.size < file.size || file.size > 20 * 1024 * 1024) {
+          const baseName = file.name.replace(/\.[^.]+$/, "") || "production-photo";
+          return new File([blob], baseName + ".webp", { type: "image/webp", lastModified: Date.now() });
+        }
+      }
+    } catch (error) {
+      if (file.size > 20 * 1024 * 1024) {
+        throw new Error("This image is too large to upload. Try exporting it as a smaller JPEG or PNG.");
+      }
+      if (!["image/jpeg","image/png","image/webp","image/avif"].includes(file.type)) {
+        throw new Error("This photo format could not be converted by your browser. Please export it as JPEG or PNG and try again.");
+      }
+    }
+
+    if (file.size > 20 * 1024 * 1024) throw new Error("Images must be 20 MB or smaller.");
+    if (!["image/jpeg","image/png","image/webp","image/avif"].includes(file.type)) {
+      throw new Error("Use JPEG, PNG, WebP or AVIF images. HEIC photos are converted automatically when your browser supports them.");
+    }
+    return file;
+  }
+
   async function upload(file) {
-    if(!file || !file.size) return "";
-    const fd=new FormData(); fd.append("image",file);
-    const result=await api("upload",{method:"POST",body:fd});
-    return result.url;
+    const prepared = await prepareImage(file);
+    let lastError;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 90000);
+        let response;
+        try {
+          const fd = new FormData();
+          fd.append("image", prepared, prepared.name || "production-image");
+          response = await fetch("/api/upload", {
+            method: "POST",
+            body: fd,
+            credentials: "same-origin",
+            cache: "no-store",
+            signal: controller.signal
+          });
+        } finally {
+          clearTimeout(timeout);
+        }
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(result.error || `Upload failed (${response.status}).`);
+        if (!result.url) throw new Error("The upload completed but no image URL was returned.");
+        return result.url;
+      } catch (error) {
+        lastError = error.name === "AbortError" ? new Error("The upload timed out. Try a smaller image or check your connection.") : error;
+        if (attempt === 0 && (error.name === "TypeError" || error.name === "AbortError")) continue;
+        throw lastError;
+      }
+    }
+    throw lastError || new Error("The image could not be uploaded.");
   }
   function mk(tag, props={}, ...kids) {
     const e=document.createElement(tag); Object.assign(e,props); kids.forEach(k=>e.append(k)); return e;
@@ -168,7 +251,7 @@
     ["title","category","project_date","slug","venue","role","description","credits","image_url","project_url"].forEach(k=>d[k]=val(f,k));
     d.is_visible=f.elements.namedItem("is_visible").checked;
     try {
-      const file=f.elements.namedItem("image_file").files[0];if(file)d.image_url=await upload(file);
+      const file=f.elements.namedItem("image_file").files[0];if(file){message("project-status","Preparing featured image…");d.image_url=await upload(file);}
       const id=val(f,"id");
       if(id) await api(`projects/${encodeURIComponent(id)}`,{method:"PUT",body:JSON.stringify(d)});
       else {const result=await api("projects",{method:"POST",body:JSON.stringify(d)});d.id=result.id;}
@@ -179,11 +262,40 @@
     }catch(err){message("project-status",err.message,true);}
   }
   async function uploadGallery() {
-    const id=val($("#project-form"),"id");const files=[...$("#project-form").elements.namedItem("gallery_files").files];
+    const form=$("#project-form");
+    const id=val(form,"id");
+    const input=form.elements.namedItem("gallery_files");
+    const files=[...input.files];
     if(!id||!files.length){message("project-status","Save the project and choose photographs first.",true);return;}
-    try{for(const file of files){const url=await upload(file);await api(`projects/${id}/photos`,{method:"POST",body:JSON.stringify({image_url:url,alt_text:"Production photograph"})});}
-      $("#project-form").elements.namedItem("gallery_files").value="";await renderGallery(id);message("project-status","Photographs uploaded.");
-    }catch(e){message("project-status",e.message,true);}
+
+    const button=$("#upload-gallery-photos");
+    button.disabled=true;
+    let uploaded=0;
+    const failures=[];
+    try {
+      for(let i=0;i<files.length;i++){
+        message("project-status",`Preparing photograph ${i+1} of ${files.length}…`);
+        try {
+          const url=await upload(files[i]);
+          await api(`projects/${id}/photos`,{method:"POST",body:JSON.stringify({image_url:url,alt_text:"Production photograph"})});
+          uploaded++;
+        } catch(error) {
+          failures.push(`${files[i].name}: ${error.message}`);
+        }
+      }
+      input.value="";
+      await renderGallery(id);
+      if(failures.length) {
+        const summary=failures.slice(0,3).join(" | ");
+        message("project-status",`${uploaded} of ${files.length} photographs uploaded. ${summary}`,uploaded===0);
+      } else {
+        message("project-status",`${uploaded} photograph${uploaded===1?"":"s"} uploaded successfully.`);
+      }
+    } catch(error) {
+      message("project-status",error.message,true);
+    } finally {
+      button.disabled=false;
+    }
   }
   async function loadSkills() {
     const d=await api("admin/skills");state.skills=d.skills||[];
