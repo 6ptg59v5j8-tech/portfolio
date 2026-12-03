@@ -65,7 +65,7 @@
         const width = Math.max(1, Math.round(bitmap.width * scale));
         const height = Math.max(1, Math.round(bitmap.height * scale));
 
-        if (file.size <= 4 * 1024 * 1024 && scale === 1) {
+        if (file.size <= 4 * 1024 * 1024 && scale === 1 && ["image/jpeg","image/png","image/webp","image/avif"].includes(file.type)) {
           bitmap.close?.();
           return file;
         }
