@@ -1033,15 +1033,16 @@ async function handle(req, env, ctx) {
       return fail('Choose an image to upload.');
     }
 
-    if (file.size > 5 * 1024 * 1024) {
-      return fail('Images must be 5 MB or smaller.');
+    if (file.size > 20 * 1024 * 1024) {
+      return fail('Images must be 20 MB or smaller.');
     }
 
     const types = {
       'image/jpeg': 'jpg',
       'image/png': 'png',
       'image/webp': 'webp',
-      'image/gif': 'gif'
+      'image/gif': 'gif',
+      'image/avif': 'avif'
     };
 
     if (!types[file.type]) {
