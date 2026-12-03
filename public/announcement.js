@@ -44,6 +44,7 @@
 
     const group = document.createElement('div');
     group.className = 'announcement-group';
+    track.append(group);
 
     let repeatCount = 0;
     do {
@@ -56,7 +57,7 @@
       repeatCount += 1;
     } while (group.scrollWidth < banner.clientWidth + 80 && repeatCount < 100);
 
-    track.append(group, group.cloneNode(true));
+    track.append(group.cloneNode(true));
     track.style.animationDuration = `${speed * messages.length * repeatCount}s`;
     track.style.animationName = 'announcement-scroll';
   } catch (error) {
