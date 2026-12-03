@@ -20,7 +20,7 @@
   display: none;
 }
 
-.announcement-track {
+.announcement-group { display: flex; flex: 0 0 auto; width: max-content; align-items: center; }\n\n.announcement-track {
   display: flex;
   align-items: center;
   width: max-content;
