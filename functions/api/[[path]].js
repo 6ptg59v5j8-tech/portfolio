@@ -160,7 +160,7 @@ function safeHttpUrl(v) {
 function safeImageUrl(v) {
   if (!v) return '';
   if (typeof v === 'string' &&
-      /^\/api\/media\/uploads\/[a-f0-9-]+\.(jpg|png|webp|gif)$/i.test(v)) {
+      /^\/api\/media\/uploads\/[a-f0-9-]+\.(jpg|png|webp|gif|avif)$/i.test(v)) {
     return v;
   }
   return safeHttpUrl(v);
