@@ -195,7 +195,7 @@
             </label>
 
             <label class="wide">Upload or replace About photo
-              <input name="about_photo_file" type="file" accept="image/jpeg,image/png,image/webp,image/gif">
+              <input name="about_photo_file" type="file" accept="image/*">
             </label>
 
             <div class="wide about-admin-preview" id="about-photo-admin-preview">
@@ -309,7 +309,7 @@
                 <p class="sub">This is the main image used on your homepage project card and at the top of the production page.</p>
               </div>
               <label class="wide">Featured image URL<input name="image_url" type="url"></label>
-              <label class="wide">Upload featured image<input name="image_file" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label>
+              <label class="wide">Upload featured image<input name="image_file" type="file" accept="image/*"></label>
               <label class="wide">External project URL (optional)<input name="project_url" type="url"></label>
 
               <div class="wide">
@@ -323,7 +323,7 @@
               </div>
               <div class="wide">
                 <label>Upload gallery photographs
-                  <input name="gallery_files" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
+                  <input name="gallery_files" type="file" accept="image/*" multiple>
                 </label>
                 <button id="upload-gallery-photos" class="quiet" type="button" disabled>Upload selected photographs</button>
               </div>
@@ -369,7 +369,7 @@
                 </select>
               </label>
               <label class="wide">Image URL (optional)<input name="image_url" type="url"></label>
-              <label class="wide">Upload skill image<input name="image_file" type="file" accept="image/jpeg,image/png,image/webp,image/gif"></label>
+              <label class="wide">Upload skill image<input name="image_file" type="file" accept="image/*"></label>
               <label>
                 <span class="label-row">Visible on website</span>
                 <input name="is_visible" type="checkbox" checked>
