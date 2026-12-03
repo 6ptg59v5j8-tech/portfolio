@@ -1,6 +1,12 @@
 
 .announcement-banner {
-  width: 100%;
+  display: block;
+  position: relative;
+  left: 50%;
+  width: 100vw;
+  max-width: 100vw;
+  margin-left: -50vw;
+  box-sizing: border-box;
   overflow: hidden;
   padding: 12px 0;
   background: #000000;
