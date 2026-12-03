@@ -1,14 +1,13 @@
 
 .announcement-banner {
   display: block;
-  position: relative;
-  left: 50%;
-  width: 100vw;
-  max-width: 100vw;
-  margin-left: -50vw;
+  position: static;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 12px 0;
   box-sizing: border-box;
   overflow: hidden;
-  padding: 12px 0;
   background: #000000;
   color: #ffffff;
   font-family: var(--mono, monospace);
