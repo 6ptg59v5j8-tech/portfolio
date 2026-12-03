@@ -81,7 +81,7 @@
         const blob = await new Promise((resolve, reject) => {
           canvas.toBlob(result => result ? resolve(result) : reject(new Error("Image conversion failed.")), "image/webp", 0.86);
         });
-        if (blob.size < file.size || file.size > 20 * 1024 * 1024) {
+        if (blob.size < file.size || file.size > 20 * 1024 * 1024 || !["image/jpeg","image/png","image/webp","image/avif"].includes(file.type)) {
           const baseName = file.name.replace(/\.[^.]+$/, "") || "production-photo";
           return new File([blob], baseName + ".webp", { type: "image/webp", lastModified: Date.now() });
         }
