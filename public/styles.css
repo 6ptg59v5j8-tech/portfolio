@@ -386,3 +386,34 @@ body{min-width:320px;overflow-x:clip}
  transition:transform .15s ease;
 }
 .skip-link:focus{transform:translateY(0);outline:2px solid #fff;outline-offset:3px}
+
+
+/* Premium spacing system — measured from the supplied Apple reference */
+:root{--content-width:1260px;--section-space:144px;--section-space-mobile:112px}
+.section-wrap{width:min(calc(100% - 12.4%),var(--content-width))}
+.hero{padding-top:var(--section-space)}
+.work-section,.skills-section{padding-top:var(--section-space);padding-bottom:var(--section-space)}
+.section-heading{margin-bottom:48px}
+.project-grid{gap:20px}
+.skills-groups{gap:48px}
+.skill-card-grid{gap:20px}
+.about-section{padding:var(--section-space) 0}
+.contact-section{padding-top:var(--section-space)}
+.contact-main{column-gap:10%;padding-top:48px}
+.production-intro{padding-top:var(--section-space)}
+.production-gallery-grid{gap:20px}
+@media(max-width:900px){
+  .section-wrap{width:90%}
+}
+@media(max-width:700px){
+  .hero{padding-top:var(--section-space-mobile)}
+  .work-section,.skills-section{padding-top:var(--section-space-mobile);padding-bottom:80px}
+  .section-heading{margin-bottom:32px}
+  .project-grid{gap:20px}
+  .about-section{padding:var(--section-space-mobile) 0}
+  .contact-section{padding-top:var(--section-space-mobile)}
+  .contact-main{padding-top:32px}
+  .skills-groups{gap:36px}
+  .skill-card-grid{gap:12px}
+  .production-intro{padding-top:var(--section-space-mobile)}
+}
